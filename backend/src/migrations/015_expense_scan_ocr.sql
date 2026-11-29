@@ -70,6 +70,7 @@ ALTER TABLE expense_scans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE expense_scan_items ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Expense scans readable by owner or admin" ON expense_scans;
+DROP POLICY IF EXISTS "Expense scans readable by owner or admin" ON expense_scans;
 CREATE POLICY "Expense scans readable by owner or admin" ON expense_scans
   FOR SELECT USING (
     uploaded_by = auth.uid()
@@ -79,6 +80,7 @@ CREATE POLICY "Expense scans readable by owner or admin" ON expense_scans
     )
   );
 
+DROP POLICY IF EXISTS "Expense scans writable by accountants" ON expense_scans;
 DROP POLICY IF EXISTS "Expense scans writable by accountants" ON expense_scans;
 CREATE POLICY "Expense scans writable by accountants" ON expense_scans
   FOR ALL USING (
@@ -96,6 +98,7 @@ CREATE POLICY "Expense scans writable by accountants" ON expense_scans
   );
 
 DROP POLICY IF EXISTS "Expense scan items readable through scan" ON expense_scan_items;
+DROP POLICY IF EXISTS "Expense scan items readable through scan" ON expense_scan_items;
 CREATE POLICY "Expense scan items readable through scan" ON expense_scan_items
   FOR SELECT USING (
     EXISTS (
@@ -111,6 +114,7 @@ CREATE POLICY "Expense scan items readable through scan" ON expense_scan_items
     )
   );
 
+DROP POLICY IF EXISTS "Expense scan items writable by accountants" ON expense_scan_items;
 DROP POLICY IF EXISTS "Expense scan items writable by accountants" ON expense_scan_items;
 CREATE POLICY "Expense scan items writable by accountants" ON expense_scan_items
   FOR ALL USING (

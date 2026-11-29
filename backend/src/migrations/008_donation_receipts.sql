@@ -62,9 +62,11 @@ CREATE TRIGGER update_donation_receipts_updated_at
 ALTER TABLE donation_receipts ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Donation receipts viewable by authenticated" ON donation_receipts;
 CREATE POLICY "Donation receipts viewable by authenticated" ON donation_receipts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Donation receipts manageable by admin/accountant" ON donation_receipts;
 CREATE POLICY "Donation receipts manageable by admin/accountant" ON donation_receipts
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

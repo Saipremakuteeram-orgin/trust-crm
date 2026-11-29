@@ -46,11 +46,13 @@ CREATE TRIGGER update_scheduled_reports_updated_at
 
 ALTER TABLE scheduled_reports ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Scheduled reports viewable by admin/accountant" ON scheduled_reports;
 CREATE POLICY "Scheduled reports viewable by admin/accountant" ON scheduled_reports
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
+DROP POLICY IF EXISTS "Scheduled reports manageable by admin/accountant" ON scheduled_reports;
 CREATE POLICY "Scheduled reports manageable by admin/accountant" ON scheduled_reports
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

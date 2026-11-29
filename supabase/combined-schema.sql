@@ -156,9 +156,11 @@ ALTER TABLE functions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE function_categories ENABLE ROW LEVEL SECURITY;
 
 -- Functions: authenticated users can view, admin/accountant can manage
+DROP POLICY IF EXISTS "Functions viewable by authenticated" ON functions;
 CREATE POLICY "Functions viewable by authenticated" ON functions
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Functions manageable by admin/accountant" ON functions;
 CREATE POLICY "Functions manageable by admin/accountant" ON functions
   FOR ALL USING (
     EXISTS (
@@ -169,9 +171,11 @@ CREATE POLICY "Functions manageable by admin/accountant" ON functions
   );
 
 -- Function categories: similar to functions
+DROP POLICY IF EXISTS "Function categories viewable by authenticated" ON function_categories;
 CREATE POLICY "Function categories viewable by authenticated" ON function_categories
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Function categories manageable by admin/accountant" ON function_categories;
 CREATE POLICY "Function categories manageable by admin/accountant" ON function_categories
   FOR ALL USING (
     EXISTS (
@@ -218,9 +222,11 @@ CREATE TRIGGER update_function_category_items_updated_at
 
 ALTER TABLE function_category_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Function category items viewable by authenticated" ON function_category_items;
 CREATE POLICY "Function category items viewable by authenticated" ON function_category_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Function category items manageable by admin/accountant" ON function_category_items;
 CREATE POLICY "Function category items manageable by admin/accountant" ON function_category_items
   FOR ALL USING (
     EXISTS (
@@ -414,7 +420,10 @@ CREATE INDEX IF NOT EXISTS idx_journal_entry_lines_entry ON journal_entry_lines(
 CREATE INDEX IF NOT EXISTS idx_journal_entry_lines_account ON journal_entry_lines(account_id);
 
 -- Account Balances view (running balance per account)
-CREATE OR REPLACE VIEW v_account_balances AS
+-- Dropped rather than replaced: migration 010 rebuilds this view with a different
+-- column set, and CREATE OR REPLACE VIEW cannot rename or reorder columns.
+DROP VIEW IF EXISTS v_account_balances CASCADE;
+CREATE VIEW v_account_balances AS
 SELECT
   a.id AS account_id,
   a.account_code,
@@ -481,27 +490,39 @@ ALTER TABLE journal_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal_entry_lines ENABLE ROW LEVEL SECURITY;
 
 -- Chart of Accounts policies
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts viewable by authenticated" ON chart_of_accounts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role = 'admin')
   );
 
 -- Journal Entries policies
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
 CREATE POLICY "Journal entries viewable by authenticated" ON journal_entries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entries
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Journal Entry Lines policies
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines viewable by authenticated" ON journal_entry_lines
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines manageable by admin/accountant" ON journal_entry_lines
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -613,27 +634,33 @@ ALTER TABLE beneficiaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE beneficiary_disbursements ENABLE ROW LEVEL SECURITY;
 
 -- Trustees policies
+DROP POLICY IF EXISTS "Trustees viewable by authenticated" ON trustees;
 CREATE POLICY "Trustees viewable by authenticated" ON trustees
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Trustees manageable by admin/accountant" ON trustees;
 CREATE POLICY "Trustees manageable by admin/accountant" ON trustees
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Beneficiaries policies
+DROP POLICY IF EXISTS "Beneficiaries viewable by authenticated" ON beneficiaries;
 CREATE POLICY "Beneficiaries viewable by authenticated" ON beneficiaries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Beneficiaries manageable by admin/accountant" ON beneficiaries;
 CREATE POLICY "Beneficiaries manageable by admin/accountant" ON beneficiaries
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Beneficiary disbursements policies
+DROP POLICY IF EXISTS "Beneficiary disbursements viewable by authenticated" ON beneficiary_disbursements;
 CREATE POLICY "Beneficiary disbursements viewable by authenticated" ON beneficiary_disbursements
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Beneficiary disbursements manageable by admin/accountant" ON beneficiary_disbursements;
 CREATE POLICY "Beneficiary disbursements manageable by admin/accountant" ON beneficiary_disbursements
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -717,18 +744,22 @@ ALTER TABLE compliance_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE compliance_returns ENABLE ROW LEVEL SECURITY;
 
 -- Compliance items policies
+DROP POLICY IF EXISTS "Compliance items viewable by authenticated" ON compliance_items;
 CREATE POLICY "Compliance items viewable by authenticated" ON compliance_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Compliance items manageable by admin/accountant" ON compliance_items;
 CREATE POLICY "Compliance items manageable by admin/accountant" ON compliance_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Compliance returns policies
+DROP POLICY IF EXISTS "Compliance returns viewable by authenticated" ON compliance_returns;
 CREATE POLICY "Compliance returns viewable by authenticated" ON compliance_returns
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Compliance returns manageable by admin/accountant" ON compliance_returns;
 CREATE POLICY "Compliance returns manageable by admin/accountant" ON compliance_returns
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -805,9 +836,11 @@ CREATE TRIGGER update_donation_receipts_updated_at
 ALTER TABLE donation_receipts ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Donation receipts viewable by authenticated" ON donation_receipts;
 CREATE POLICY "Donation receipts viewable by authenticated" ON donation_receipts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Donation receipts manageable by admin/accountant" ON donation_receipts;
 CREATE POLICY "Donation receipts manageable by admin/accountant" ON donation_receipts
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -889,18 +922,26 @@ ALTER TABLE bank_statements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bank_reconciliation_items ENABLE ROW LEVEL SECURITY;
 
 -- Bank statements policies
+DROP POLICY IF EXISTS "Bank statements viewable by authenticated" ON bank_statements;
+DROP POLICY IF EXISTS "Bank statements viewable by authenticated" ON bank_statements;
 CREATE POLICY "Bank statements viewable by authenticated" ON bank_statements
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Bank statements manageable by admin/accountant" ON bank_statements;
+DROP POLICY IF EXISTS "Bank statements manageable by admin/accountant" ON bank_statements;
 CREATE POLICY "Bank statements manageable by admin/accountant" ON bank_statements
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Bank reconciliation items policies
+DROP POLICY IF EXISTS "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items;
+DROP POLICY IF EXISTS "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items;
 CREATE POLICY "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items;
+DROP POLICY IF EXISTS "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items;
 CREATE POLICY "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -953,8 +994,11 @@ CREATE TABLE IF NOT EXISTS journal_entry_lines (
 );
 
 -- Account Balances view (running balance per account)
+-- Drop both views first: migration 005 creates v_account_balances with a
+-- different column set, and CREATE OR REPLACE VIEW cannot rename/reorder columns.
 DROP VIEW IF EXISTS account_balances CASCADE;
-CREATE OR REPLACE VIEW v_account_balances AS
+DROP VIEW IF EXISTS v_account_balances CASCADE;
+CREATE VIEW v_account_balances AS
 SELECT
   coa.id AS account_id,
   coa.account_code,
@@ -1016,9 +1060,11 @@ ALTER TABLE journal_entry_lines ENABLE ROW LEVEL SECURITY;
 
 -- Chart of Accounts policies
 DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts viewable by authenticated" ON chart_of_accounts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
   FOR ALL USING (
@@ -1027,9 +1073,11 @@ CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
 
 -- Journal entries policies
 DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
 CREATE POLICY "Journal entries viewable by authenticated" ON journal_entries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entries
   FOR ALL USING (
@@ -1038,9 +1086,11 @@ CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entrie
 
 -- Journal entry lines policies
 DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines viewable by authenticated" ON journal_entry_lines
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines manageable by admin/accountant" ON journal_entry_lines
   FOR ALL USING (
@@ -1102,11 +1152,13 @@ CREATE TRIGGER update_scheduled_reports_updated_at
 
 ALTER TABLE scheduled_reports ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Scheduled reports viewable by admin/accountant" ON scheduled_reports;
 CREATE POLICY "Scheduled reports viewable by admin/accountant" ON scheduled_reports
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
+DROP POLICY IF EXISTS "Scheduled reports manageable by admin/accountant" ON scheduled_reports;
 CREATE POLICY "Scheduled reports manageable by admin/accountant" ON scheduled_reports
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
@@ -1252,6 +1304,7 @@ ALTER TABLE expense_scans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE expense_scan_items ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Expense scans readable by owner or admin" ON expense_scans;
+DROP POLICY IF EXISTS "Expense scans readable by owner or admin" ON expense_scans;
 CREATE POLICY "Expense scans readable by owner or admin" ON expense_scans
   FOR SELECT USING (
     uploaded_by = auth.uid()
@@ -1261,6 +1314,7 @@ CREATE POLICY "Expense scans readable by owner or admin" ON expense_scans
     )
   );
 
+DROP POLICY IF EXISTS "Expense scans writable by accountants" ON expense_scans;
 DROP POLICY IF EXISTS "Expense scans writable by accountants" ON expense_scans;
 CREATE POLICY "Expense scans writable by accountants" ON expense_scans
   FOR ALL USING (
@@ -1278,6 +1332,7 @@ CREATE POLICY "Expense scans writable by accountants" ON expense_scans
   );
 
 DROP POLICY IF EXISTS "Expense scan items readable through scan" ON expense_scan_items;
+DROP POLICY IF EXISTS "Expense scan items readable through scan" ON expense_scan_items;
 CREATE POLICY "Expense scan items readable through scan" ON expense_scan_items
   FOR SELECT USING (
     EXISTS (
@@ -1293,6 +1348,7 @@ CREATE POLICY "Expense scan items readable through scan" ON expense_scan_items
     )
   );
 
+DROP POLICY IF EXISTS "Expense scan items writable by accountants" ON expense_scan_items;
 DROP POLICY IF EXISTS "Expense scan items writable by accountants" ON expense_scan_items;
 CREATE POLICY "Expense scan items writable by accountants" ON expense_scan_items
   FOR ALL USING (

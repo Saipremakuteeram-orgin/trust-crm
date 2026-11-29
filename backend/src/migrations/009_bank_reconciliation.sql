@@ -67,18 +67,26 @@ ALTER TABLE bank_statements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bank_reconciliation_items ENABLE ROW LEVEL SECURITY;
 
 -- Bank statements policies
+DROP POLICY IF EXISTS "Bank statements viewable by authenticated" ON bank_statements;
+DROP POLICY IF EXISTS "Bank statements viewable by authenticated" ON bank_statements;
 CREATE POLICY "Bank statements viewable by authenticated" ON bank_statements
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Bank statements manageable by admin/accountant" ON bank_statements;
+DROP POLICY IF EXISTS "Bank statements manageable by admin/accountant" ON bank_statements;
 CREATE POLICY "Bank statements manageable by admin/accountant" ON bank_statements
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Bank reconciliation items policies
+DROP POLICY IF EXISTS "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items;
+DROP POLICY IF EXISTS "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items;
 CREATE POLICY "Bank reconciliation items viewable by authenticated" ON bank_reconciliation_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items;
+DROP POLICY IF EXISTS "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items;
 CREATE POLICY "Bank reconciliation items manageable by admin/accountant" ON bank_reconciliation_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

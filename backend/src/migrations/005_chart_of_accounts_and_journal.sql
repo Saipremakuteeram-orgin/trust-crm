@@ -46,7 +46,10 @@ CREATE INDEX IF NOT EXISTS idx_journal_entry_lines_entry ON journal_entry_lines(
 CREATE INDEX IF NOT EXISTS idx_journal_entry_lines_account ON journal_entry_lines(account_id);
 
 -- Account Balances view (running balance per account)
-CREATE OR REPLACE VIEW v_account_balances AS
+-- Dropped rather than replaced: migration 010 rebuilds this view with a different
+-- column set, and CREATE OR REPLACE VIEW cannot rename or reorder columns.
+DROP VIEW IF EXISTS v_account_balances CASCADE;
+CREATE VIEW v_account_balances AS
 SELECT
   a.id AS account_id,
   a.account_code,
@@ -113,27 +116,39 @@ ALTER TABLE journal_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal_entry_lines ENABLE ROW LEVEL SECURITY;
 
 -- Chart of Accounts policies
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts viewable by authenticated" ON chart_of_accounts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role = 'admin')
   );
 
 -- Journal Entries policies
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
 CREATE POLICY "Journal entries viewable by authenticated" ON journal_entries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entries
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Journal Entry Lines policies
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines viewable by authenticated" ON journal_entry_lines
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines manageable by admin/accountant" ON journal_entry_lines
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

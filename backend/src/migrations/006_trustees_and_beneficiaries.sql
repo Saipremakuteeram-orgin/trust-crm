@@ -97,27 +97,33 @@ ALTER TABLE beneficiaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE beneficiary_disbursements ENABLE ROW LEVEL SECURITY;
 
 -- Trustees policies
+DROP POLICY IF EXISTS "Trustees viewable by authenticated" ON trustees;
 CREATE POLICY "Trustees viewable by authenticated" ON trustees
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Trustees manageable by admin/accountant" ON trustees;
 CREATE POLICY "Trustees manageable by admin/accountant" ON trustees
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Beneficiaries policies
+DROP POLICY IF EXISTS "Beneficiaries viewable by authenticated" ON beneficiaries;
 CREATE POLICY "Beneficiaries viewable by authenticated" ON beneficiaries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Beneficiaries manageable by admin/accountant" ON beneficiaries;
 CREATE POLICY "Beneficiaries manageable by admin/accountant" ON beneficiaries
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Beneficiary disbursements policies
+DROP POLICY IF EXISTS "Beneficiary disbursements viewable by authenticated" ON beneficiary_disbursements;
 CREATE POLICY "Beneficiary disbursements viewable by authenticated" ON beneficiary_disbursements
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Beneficiary disbursements manageable by admin/accountant" ON beneficiary_disbursements;
 CREATE POLICY "Beneficiary disbursements manageable by admin/accountant" ON beneficiary_disbursements
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

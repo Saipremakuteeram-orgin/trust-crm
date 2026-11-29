@@ -28,9 +28,11 @@ CREATE TRIGGER update_function_category_items_updated_at
 
 ALTER TABLE function_category_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Function category items viewable by authenticated" ON function_category_items;
 CREATE POLICY "Function category items viewable by authenticated" ON function_category_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Function category items manageable by admin/accountant" ON function_category_items;
 CREATE POLICY "Function category items manageable by admin/accountant" ON function_category_items
   FOR ALL USING (
     EXISTS (

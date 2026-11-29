@@ -69,18 +69,22 @@ ALTER TABLE compliance_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE compliance_returns ENABLE ROW LEVEL SECURITY;
 
 -- Compliance items policies
+DROP POLICY IF EXISTS "Compliance items viewable by authenticated" ON compliance_items;
 CREATE POLICY "Compliance items viewable by authenticated" ON compliance_items
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Compliance items manageable by admin/accountant" ON compliance_items;
 CREATE POLICY "Compliance items manageable by admin/accountant" ON compliance_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))
   );
 
 -- Compliance returns policies
+DROP POLICY IF EXISTS "Compliance returns viewable by authenticated" ON compliance_returns;
 CREATE POLICY "Compliance returns viewable by authenticated" ON compliance_returns
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Compliance returns manageable by admin/accountant" ON compliance_returns;
 CREATE POLICY "Compliance returns manageable by admin/accountant" ON compliance_returns
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles p WHERE p.id = auth.uid() AND p.role IN ('admin', 'accountant'))

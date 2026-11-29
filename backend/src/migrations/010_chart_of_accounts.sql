@@ -38,8 +38,11 @@ CREATE TABLE IF NOT EXISTS journal_entry_lines (
 );
 
 -- Account Balances view (running balance per account)
+-- Drop both views first: migration 005 creates v_account_balances with a
+-- different column set, and CREATE OR REPLACE VIEW cannot rename/reorder columns.
 DROP VIEW IF EXISTS account_balances CASCADE;
-CREATE OR REPLACE VIEW v_account_balances AS
+DROP VIEW IF EXISTS v_account_balances CASCADE;
+CREATE VIEW v_account_balances AS
 SELECT
   coa.id AS account_id,
   coa.account_code,
@@ -101,9 +104,11 @@ ALTER TABLE journal_entry_lines ENABLE ROW LEVEL SECURITY;
 
 -- Chart of Accounts policies
 DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
+DROP POLICY IF EXISTS "Chart of accounts viewable by authenticated" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts viewable by authenticated" ON chart_of_accounts
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 DROP POLICY IF EXISTS "Chart of accounts manageable by admin" ON chart_of_accounts;
 CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
   FOR ALL USING (
@@ -112,9 +117,11 @@ CREATE POLICY "Chart of accounts manageable by admin" ON chart_of_accounts
 
 -- Journal entries policies
 DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
+DROP POLICY IF EXISTS "Journal entries viewable by authenticated" ON journal_entries;
 CREATE POLICY "Journal entries viewable by authenticated" ON journal_entries
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 DROP POLICY IF EXISTS "Journal entries manageable by admin/accountant" ON journal_entries;
 CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entries
   FOR ALL USING (
@@ -123,9 +130,11 @@ CREATE POLICY "Journal entries manageable by admin/accountant" ON journal_entrie
 
 -- Journal entry lines policies
 DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
+DROP POLICY IF EXISTS "Journal entry lines viewable by authenticated" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines viewable by authenticated" ON journal_entry_lines
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 DROP POLICY IF EXISTS "Journal entry lines manageable by admin/accountant" ON journal_entry_lines;
 CREATE POLICY "Journal entry lines manageable by admin/accountant" ON journal_entry_lines
   FOR ALL USING (

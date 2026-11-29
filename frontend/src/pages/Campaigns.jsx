@@ -23,9 +23,20 @@ export default function Campaigns() {
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   useEscToClose(() => setOpen(false), open);
 
-  function load() { api.get("/campaigns").then((r) => setList(r.data.result || [])).catch(() => setList([])); }
+  function load() {
+    api.get("/campaigns")
+      .then((r) => {
+        setList(r.data.result || []);
+        setNotice(r.data.migrationRequired ? r.data.message || "" : "");
+      })
+      .catch((err) => {
+        setList([]);
+        setNotice(err.response?.data?.message || "Could not load campaigns");
+      });
+  }
   useEffect(load, []);
 
   function openAdd() {
@@ -91,6 +102,7 @@ export default function Campaigns() {
         {canEdit && <button onClick={openAdd} className="flex items-center gap-2 bg-gradient-to-r from-saffron-500 to-saffron-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-lg"><Plus size={16} /> New Campaign</button>}
       </div>
 
+      {notice && <div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">{notice}</div>}
       {error && <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-2 text-sm text-rose-700">{error}</div>}
 
       <div className="grid gap-4">
@@ -124,7 +136,7 @@ export default function Campaigns() {
             </div>
           </div>
         ))}
-        {list.length === 0 && <div className="text-center text-stone-400 py-12">No campaigns yet</div>}
+        {list.length === 0 && !notice && <div className="text-center text-stone-400 py-12">No campaigns yet</div>}
       </div>
 
       {open && (

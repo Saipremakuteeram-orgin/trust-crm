@@ -19,7 +19,7 @@ const TABLES = [
   { name: 'contact_group_members', label: 'Contact Group Members' },
   { name: 'contacts', label: 'Contacts' },
   { name: 'transactions', label: 'Transactions' },
-  { name: 'accounts', label: 'Chart of Accounts' },
+  { name: 'chart_of_accounts', label: 'Chart of Accounts' },
   { name: 'journal_entries', label: 'Journal Entries' },
   { name: 'journal_entry_lines', label: 'Journal Entry Lines' },
   { name: 'functions', label: 'Functions' },
@@ -48,7 +48,7 @@ const TABLES = [
   { name: 'assets', label: 'Assets' },
 ];
 
-const DATA_TABLES = ['transactions', 'contacts', 'categories', 'contact_groups', 'profiles', 'settings', 'accounts', 'journal_entries', 'journal_entry_lines', 'functions', 'function_categories', 'function_category_items', 'trustees', 'beneficiaries', 'beneficiary_disbursements', 'compliance_items', 'compliance_returns', 'donation_receipts', 'bank_statements', 'bank_reconciliation_items', 'recurring_transactions', 'scheduled_reports', 'mail_logs', 'inbox_messages', 'file_send_logs', 'activity_logs', 'backup_logs', 'events', 'event_registrations', 'campaigns', 'volunteers', 'volunteer_shifts', 'assets'];
+const DATA_TABLES = ['transactions', 'contacts', 'categories', 'contact_groups', 'profiles', 'settings', 'chart_of_accounts', 'journal_entries', 'journal_entry_lines', 'functions', 'function_categories', 'function_category_items', 'trustees', 'beneficiaries', 'beneficiary_disbursements', 'compliance_items', 'compliance_returns', 'donation_receipts', 'bank_statements', 'bank_reconciliation_items', 'recurring_transactions', 'scheduled_reports', 'mail_logs', 'inbox_messages', 'file_send_logs', 'activity_logs', 'backup_logs', 'events', 'event_registrations', 'campaigns', 'volunteers', 'volunteer_shifts', 'assets'];
 
 async function createLog(log) {
   const { data, error } = await supabaseAdmin.from('backup_logs').insert(log).select().single();

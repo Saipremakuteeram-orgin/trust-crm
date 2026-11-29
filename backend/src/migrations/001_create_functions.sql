@@ -129,9 +129,11 @@ ALTER TABLE functions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE function_categories ENABLE ROW LEVEL SECURITY;
 
 -- Functions: authenticated users can view, admin/accountant can manage
+DROP POLICY IF EXISTS "Functions viewable by authenticated" ON functions;
 CREATE POLICY "Functions viewable by authenticated" ON functions
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Functions manageable by admin/accountant" ON functions;
 CREATE POLICY "Functions manageable by admin/accountant" ON functions
   FOR ALL USING (
     EXISTS (
@@ -142,9 +144,11 @@ CREATE POLICY "Functions manageable by admin/accountant" ON functions
   );
 
 -- Function categories: similar to functions
+DROP POLICY IF EXISTS "Function categories viewable by authenticated" ON function_categories;
 CREATE POLICY "Function categories viewable by authenticated" ON function_categories
   FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Function categories manageable by admin/accountant" ON function_categories;
 CREATE POLICY "Function categories manageable by admin/accountant" ON function_categories
   FOR ALL USING (
     EXISTS (

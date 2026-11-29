@@ -9,7 +9,11 @@ const ExcelJS = require('exceljs');
 process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://example.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-service-role-key';
 
-const { assertBackupComplete, isMissingTableError } = require('../src/services/backup');
+const {
+  assertBackupComplete,
+  isMissingTableError,
+  describeMissingTables,
+} = require('../src/services/backup');
 
 const tables = [{ label: 'Widgets' }];
 
@@ -32,6 +36,14 @@ test('missing tables are detected from Postgres and PostgREST errors', () => {
   );
   assert.equal(isMissingTableError({ code: '42501', message: 'permission denied' }), false);
   assert.equal(isMissingTableError(null), false);
+});
+
+test('skipped tables are named in the backup note', () => {
+  assert.equal(describeMissingTables([]), null);
+  assert.equal(
+    describeMissingTables([{ table: 'bank_statements' }, { table: 'bank_reconciliation_items' }]),
+    'Skipped 2 table(s) not deployed: bank_statements, bank_reconciliation_items',
+  );
 });
 
 test('backup verification accepts a complete, delivered workbook', () => {

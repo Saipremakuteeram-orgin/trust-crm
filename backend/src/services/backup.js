@@ -129,6 +129,11 @@ async function fetchAllTables() {
   return { tables: results, missing };
 }
 
+function describeMissingTables(missing = []) {
+  if (missing.length === 0) return null;
+  return `Skipped ${missing.length} table(s) not deployed: ${missing.map((t) => t.table).join(', ')}`;
+}
+
 function buildBackupWorkbook(tables, missing = []) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Trust CRM Backup';
@@ -299,9 +304,7 @@ async function runDailyBackup(triggerType = 'scheduled') {
   try {
     const { tables, missing } = await fetchAllTables();
     const tableCount = Object.values(tables).filter((rows) => rows.length > 0).length;
-    const missingNote = missing.length > 0
-      ? `Skipped ${missing.length} table(s) not deployed: ${missing.map((t) => t.name).join(', ')}`
-      : null;
+    const missingNote = describeMissingTables(missing);
     const totalRows = Object.values(tables).reduce((sum, rows) => sum + rows.length, 0);
 
     const snapshot = {};
@@ -352,7 +355,7 @@ async function runDailyBackup(triggerType = 'scheduled') {
 
     if (missingNote) console.warn(`Backup: ${missingNote}`);
     console.log(`✅ Backup done: ${fileName} (${totalRows} rows, ${buffer.length} bytes, ${durationMs}ms)`);
-    return { fileName, totalRows, size: buffer.length, sent: !!sent, logId: log?.id, missingTables: missing.map((t) => t.name) };
+    return { fileName, totalRows, size: buffer.length, sent: !!sent, logId: log?.id, missingTables: missing.map((t) => t.table) };
   } catch (err) {
     const durationMs = Date.now() - startTime;
     console.error('❌ Backup failed:', err.message);
@@ -391,4 +394,4 @@ async function getBackupLogs(limit = 30, offset = 0) {
   return data || [];
 }
 
-module.exports = { runDailyBackup, assertBackupComplete, isMissingTableError, getBackupStatusToday, getBackupLogs, getIstDate, TABLES, uploadFileToTelegram, getTelegramFileUrl };
+module.exports = { runDailyBackup, assertBackupComplete, isMissingTableError, describeMissingTables, getBackupStatusToday, getBackupLogs, getIstDate, TABLES, uploadFileToTelegram, getTelegramFileUrl };

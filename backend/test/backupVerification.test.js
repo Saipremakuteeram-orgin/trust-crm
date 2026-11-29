@@ -9,7 +9,7 @@ const ExcelJS = require('exceljs');
 process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://example.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-service-role-key';
 
-const { assertBackupComplete } = require('../src/services/backup');
+const { assertBackupComplete, isMissingTableError } = require('../src/services/backup');
 
 const tables = [{ label: 'Widgets' }];
 
@@ -20,6 +20,19 @@ function buildWorkbook(rows) {
   for (const row of rows) sheet.addRow(row);
   return workbook;
 }
+
+test('missing tables are detected from Postgres and PostgREST errors', () => {
+  assert.equal(isMissingTableError({ code: '42P01', message: 'relation does not exist' }), true);
+  assert.equal(isMissingTableError({ code: 'PGRST205', message: 'schema cache' }), true);
+  assert.equal(
+    isMissingTableError({
+      message: "Could not find the table 'public.bank_statements' in the schema cache",
+    }),
+    true,
+  );
+  assert.equal(isMissingTableError({ code: '42501', message: 'permission denied' }), false);
+  assert.equal(isMissingTableError(null), false);
+});
 
 test('backup verification accepts a complete, delivered workbook', () => {
   const workbook = buildWorkbook([{ id: 1 }, { id: 2 }]);

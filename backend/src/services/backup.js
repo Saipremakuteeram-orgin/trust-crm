@@ -62,9 +62,24 @@ async function updateLog(id, updates) {
   if (error) console.error('Failed to update backup log:', error.message);
 }
 
+// A table that is simply not deployed in this database (module never enabled,
+// migration not applied) is not a backup failure: it holds no data to lose.
+// Postgres reports 42P01, PostgREST reports PGRST205 / "schema cache".
+function isMissingTableError(error) {
+  const message = error?.message || '';
+  return (
+    error?.code === '42P01' ||
+    error?.code === 'PGRST205' ||
+    /schema cache/i.test(message) ||
+    /does not exist/i.test(message) ||
+    /could not find the table/i.test(message)
+  );
+}
+
 async function fetchAllTables() {
   const results = {};
   const failures = [];
+  const missing = [];
 
   for (const t of TABLES) {
     let allRows = [];
@@ -78,6 +93,11 @@ async function fetchAllTables() {
         .range(offset, offset + PAGE_SIZE - 1);
 
       if (error) {
+        if (isMissingTableError(error)) {
+          console.warn(`Backup: ${t.name} is not deployed in this database; skipping it`);
+          missing.push({ table: t.name, label: t.label, reason: error.message });
+          break;
+        }
         console.error(`Backup: failed to fetch ${t.name} (page ${pageCount + 1}):`, error.message);
         failures.push(`${t.name}: ${error.message}`);
         break;
@@ -100,18 +120,29 @@ async function fetchAllTables() {
   }
 
   // A partial backup is not a backup: surface unreadable tables so the run is
-  // logged as failed and the health-check cron retries it.
+  // logged as failed and the health-check cron retries it. Tables that do not
+  // exist in this database are skipped above and reported separately.
   if (failures.length > 0) {
     throw new Error(`Could not read ${failures.length} table(s): ${failures.join('; ')}`);
   }
 
-  return results;
+  return { tables: results, missing };
 }
 
-function buildBackupWorkbook(tables) {
+function buildBackupWorkbook(tables, missing = []) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Trust CRM Backup';
   workbook.created = new Date();
+
+  if (missing.length > 0) {
+    const sheet = workbook.addWorksheet('Missing Tables');
+    sheet.columns = [
+      { header: 'Table', key: 'table', width: 30 },
+      { header: 'Label', key: 'label', width: 30 },
+      { header: 'Reason', key: 'reason', width: 70 },
+    ];
+    missing.forEach((t) => sheet.addRow(t));
+  }
 
   for (const t of TABLES) {
     const rows = tables[t.name] || [];
@@ -266,8 +297,11 @@ async function runDailyBackup(triggerType = 'scheduled') {
   });
 
   try {
-    const tables = await fetchAllTables();
+    const { tables, missing } = await fetchAllTables();
     const tableCount = Object.values(tables).filter((rows) => rows.length > 0).length;
+    const missingNote = missing.length > 0
+      ? `Skipped ${missing.length} table(s) not deployed: ${missing.map((t) => t.name).join(', ')}`
+      : null;
     const totalRows = Object.values(tables).reduce((sum, rows) => sum + rows.length, 0);
 
     const snapshot = {};
@@ -280,14 +314,15 @@ async function runDailyBackup(triggerType = 'scheduled') {
       }
     }
 
-    const workbook = buildBackupWorkbook(tables);
+    const workbook = buildBackupWorkbook(tables, missing);
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
 
     const dateStr = getIstDate();
     const fileName = `Trust-CRM-Backup-${dateStr}.xlsx`;
 
     const sent = await sendBufferToTelegram(buffer, fileName,
-      `📦 Backup — ${dateStr}\nTables: ${TABLES.map((t) => t.label).join(', ')}\nTotal Rows: ${totalRows}`);
+      `📦 Backup — ${dateStr}\nTables: ${TABLES.map((t) => t.label).join(', ')}\nTotal Rows: ${totalRows}` +
+      (missingNote ? `\n⚠️ ${missingNote}` : ''));
 
     // Verify every fetched row reached the workbook and that the file was
     // actually delivered; without Telegram it only lived in memory and was lost.
@@ -297,6 +332,7 @@ async function runDailyBackup(triggerType = 'scheduled') {
       `✅ <b>Backup Complete</b>\n` +
       `📅 ${dateStr}\n` +
       `📊 ${totalRows} rows across ${TABLES.length} tables\n` +
+      (missingNote ? `⚠️ ${missingNote}\n` : '') +
       `⏱️ Took ${((Date.now() - startTime) / 1000).toFixed(1)}s`
     );
 
@@ -311,10 +347,12 @@ async function runDailyBackup(triggerType = 'scheduled') {
       telegram_sent: !!sent,
       duration_ms: durationMs,
       snapshot,
+      ...(missingNote ? { error_message: missingNote } : {}),
     });
 
+    if (missingNote) console.warn(`Backup: ${missingNote}`);
     console.log(`✅ Backup done: ${fileName} (${totalRows} rows, ${buffer.length} bytes, ${durationMs}ms)`);
-    return { fileName, totalRows, size: buffer.length, sent: !!sent, logId: log?.id };
+    return { fileName, totalRows, size: buffer.length, sent: !!sent, logId: log?.id, missingTables: missing.map((t) => t.name) };
   } catch (err) {
     const durationMs = Date.now() - startTime;
     console.error('❌ Backup failed:', err.message);
@@ -353,4 +391,4 @@ async function getBackupLogs(limit = 30, offset = 0) {
   return data || [];
 }
 
-module.exports = { runDailyBackup, assertBackupComplete, getBackupStatusToday, getBackupLogs, getIstDate, TABLES, uploadFileToTelegram, getTelegramFileUrl };
+module.exports = { runDailyBackup, assertBackupComplete, isMissingTableError, getBackupStatusToday, getBackupLogs, getIstDate, TABLES, uploadFileToTelegram, getTelegramFileUrl };

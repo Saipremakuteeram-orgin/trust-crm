@@ -6,6 +6,7 @@ const { requireAuth, requireRole } = require('@/middlewares/auth');
 const { notifyContactsOfTransaction } = require('@/services/notify');
 const { logActivity } = require('@/lib/logger');
 const { uploadFileToTelegram, getTelegramFileUrl } = require('@/services/backup');
+const { sanitizeFileName, safeContentDisposition, safeErrorMessage } = require('@/lib/security');
 
 router.use(requireAuth);
 
@@ -292,7 +293,7 @@ router.post('/:id/receipt', requireRole('admin', 'accountant'), RECEIPT_UPLOAD.s
 
     const updates = {
       receipt_file_id: telegramResult.file_id,
-      receipt_file_name: telegramResult.file_name || req.file.originalname,
+      receipt_file_name: sanitizeFileName(telegramResult.file_name || req.file.originalname),
       receipt_file_size: telegramResult.file_size || req.file.size,
       receipt_mime_type: req.file.mimetype,
     };
@@ -318,7 +319,7 @@ router.post('/:id/receipt', requireRole('admin', 'accountant'), RECEIPT_UPLOAD.s
     res.json({ success: true, result: data });
   } catch (err) {
     console.error('Receipt upload error:', err.message);
-    res.status(500).json({ success: false, message: err.message || 'Upload failed' });
+    res.status(500).json({ success: false, message: safeErrorMessage(err, 'Upload failed') });
   }
 });
 
@@ -337,8 +338,11 @@ router.get('/:id/receipt', async (req, res) => {
     const response = await fetch(fileUrl);
     if (!response.ok) return res.status(500).json({ success: false, message: 'Failed to fetch from Telegram' });
 
-    res.setHeader('Content-Type', txn.receipt_mime_type || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `inline; filename="${txn.receipt_file_name || 'receipt'}"`);
+    // Receipts are user uploads. Always download them as attachments with a
+    // sanitized name so an uploaded HTML/SVG file cannot execute on our origin.
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', safeContentDisposition(txn.receipt_file_name || 'receipt'));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, max-age=3600');
 
     // Stream the file
@@ -346,7 +350,7 @@ router.get('/:id/receipt', async (req, res) => {
     res.send(Buffer.from(buffer));
   } catch (err) {
     console.error('Receipt download error:', err.message);
-    res.status(500).json({ success: false, message: err.message || 'Download failed' });
+    res.status(500).json({ success: false, message: safeErrorMessage(err, 'Download failed') });
   }
 });
 

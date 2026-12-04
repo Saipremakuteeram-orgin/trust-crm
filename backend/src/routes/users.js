@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const supabaseAdmin = require('@/config/supabaseAdmin');
-const { requireAuth, requireRole } = require('@/middlewares/auth');
+const { requireAuth, requireRole, invalidateProfileCache } = require('@/middlewares/auth');
 const { logActivity } = require('@/lib/logger');
 
 router.use(requireAuth);
@@ -182,6 +182,10 @@ router.patch('/:id/role', requireRole('admin'), async (req, res) => {
     .single();
   if (error) return res.status(400).json({ success: false, message: 'Failed to update role' });
 
+  // Drop the cached profile so the new role takes effect immediately rather
+  // than up to 60 seconds later.
+  invalidateProfileCache(req.params.id);
+
   logActivity({
     userId: req.user.id,
     userEmail: req.user.email,
@@ -244,6 +248,7 @@ router.delete('/:id', requireRole('admin'), async (req, res) => {
     console.error('[deleteUser] failed:', error.status, error.message);
     return res.status(400).json({ success: false, message: 'Failed to delete user' });
   }
+  invalidateProfileCache(userId);
   res.json({ success: true });
 });
 

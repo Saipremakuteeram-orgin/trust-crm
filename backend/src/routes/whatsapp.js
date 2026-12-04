@@ -9,8 +9,11 @@ const { generateTransactionReport } = require('@/lib/whatsappReportGenerator');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
+// EventSource cannot set an Authorization header, so the SSE endpoint accepts
+// the token as a query parameter. Do not accept it on any other route: URLs
+// are routinely captured in logs and referrers.
 router.use((req, res, next) => {
-  if (req.query.token && !req.headers.authorization) {
+  if (req.path === '/events/stream' && req.query.token && !req.headers.authorization) {
     req.headers.authorization = `Bearer ${req.query.token}`;
   }
   next();

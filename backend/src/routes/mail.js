@@ -199,19 +199,26 @@ router.get('/logs', requireAuth, async (req, res) => {
 router.get('/inbox', requireAuth, async (req, res) => {
   try {
     const { status, limit = '100', offset = '0', search } = req.query;
+    const take = Math.min(Math.max(Number.parseInt(limit, 10) || 100, 1), 200);
+    const skip = Math.max(Number.parseInt(offset, 10) || 0, 0);
     let query = supabaseAdmin
       .from('inbox_messages')
       .select('*', { count: 'exact' })
       .order('received_at', { ascending: false })
-      .limit(parseInt(limit))
-      .range(parseInt(offset), parseInt(offset) + parseInt(limit) - 1);
+      .limit(take)
+      .range(skip, skip + take - 1);
 
     if (status && status !== 'all') {
       query = query.eq('status', status);
     }
     if (search) {
-      // Strip PostgREST filter syntax so user input cannot inject extra filters.
-      const term = String(search).replace(/[,()%*\\"]/g, ' ').trim().slice(0, 100);
+      // Strip PostgREST filter syntax and LIKE wildcards so user input cannot
+      // inject extra filters or broaden the match.
+      const term = String(search)
+        .replace(/[,()%*\\"]/g, ' ')
+        .replace(/_/g, ' ')
+        .trim()
+        .slice(0, 100);
       if (term) {
         query = query.or(`subject.ilike.%${term}%,from_email.ilike.%${term}%,from_name.ilike.%${term}%,body_text.ilike.%${term}%`);
       }
@@ -231,9 +238,13 @@ router.patch('/inbox/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { status, is_spam } = req.body;
+    const ALLOWED_STATUSES = ['unread', 'read', 'archived', 'deleted'];
 
     const updates = { updated_at: new Date().toISOString() };
-    if (status) {
+    if (status !== undefined) {
+      if (!ALLOWED_STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid status' });
+      }
       updates.status = status;
       if (status === 'read') updates.read_at = new Date().toISOString();
     }

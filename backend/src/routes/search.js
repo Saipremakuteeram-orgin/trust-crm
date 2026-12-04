@@ -5,10 +5,15 @@ const { requireAuth } = require('@/middlewares/auth');
 
 router.use(requireAuth);
 
+// Escape PostgREST/LIKE wildcards so a search term cannot broaden the query.
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 router.get('/', async (req, res) => {
-  const q = String(req.query.q || '').trim();
+  const q = String(req.query.q || '').trim().slice(0, 100);
   if (!q) return res.json({ success: true, result: [] });
-  const like = `%${q}%`;
+  const like = `%${escapeLike(q)}%`;
   const results = [];
   try {
     const [contacts, transactions, receipts, compliance] = await Promise.all([
@@ -23,7 +28,8 @@ router.get('/', async (req, res) => {
     (compliance.data || []).forEach((c) => results.push({ type: 'compliance', id: c.id, title: c.name, subtitle: `${c.category} · due ${c.due_date}`, to: `/compliance` }));
     res.json({ success: true, result: results });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('[search] failed:', err.message);
+    res.status(500).json({ success: false, message: 'Search failed' });
   }
 });
 

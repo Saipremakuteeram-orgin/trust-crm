@@ -193,6 +193,20 @@ function attachWebSocket(server) {
         clientSocket.destroy();
         return;
       }
+      // The HTTP /wa route requires an admin. The upgrade path bypasses
+      // Express, so it must enforce the same role check itself; otherwise any
+      // authenticated viewer/accountant could tunnel to the shared WhatsApp
+      // session.
+      const { data: profile } = await supabaseAdmin
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .single();
+      if (profile?.role !== 'admin') {
+        clientSocket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        clientSocket.destroy();
+        return;
+      }
     } catch (err) {
       console.error('[wa-proxy] ws auth failed:', err.message);
       clientSocket.destroy();

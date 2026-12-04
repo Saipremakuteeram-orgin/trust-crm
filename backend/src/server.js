@@ -12,6 +12,11 @@ const { proxyHandler, attachWebSocket } = require('./routes/whatsappProxy');
 
 const app = express();
 
+// Render (and most PaaS providers) terminate TLS at a single trusted proxy.
+// Without this, every request appears to come from the proxy IP, which makes
+// the per-client rate limiters below either shared or ineffective.
+app.set('trust proxy', 1);
+
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://crmsaidharmasamrakshanapremakuteeram.dpdns.org,https://crm.saidharmasamrakshanapremakuteeram.qzz.io,https://trust-crm.vercel.app').split(',').map((s) => s.trim());
 
 // Allow configured origins and localhost dev origins only.

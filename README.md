@@ -672,8 +672,18 @@ trust-crm/
 │   │   └── logo.jpg               # Trust logo
 │   ├── vercel.json                # SPA rewrite rules
 │   └── package.json
+├── supabase/                      # SQL schema, migrations and RLS policies
+├── docs/
+│   ├── audit/                     # Audit checklist and tracking notes
+│   ├── plans/                     # Implementation, rollback and analysis docs
+│   ├── security/                  # Secret-rotation runbook
+│   ├── superpowers/               # Historical plans and specs
+│   ├── operations-rollout.md      # Staged operations rollout guide
+│   └── operations-test-matrix.md  # Operations test matrix
+├── .github/workflows/             # CI checks and Supabase keepalive
+├── logo.jpg                       # Trust logo (email and report branding)
 ├── render.yaml                    # Render deployment config
-├── .gitignore                     # Excludes .env*, node_modules, dist
+├── .gitignore                     # Excludes .env*, node_modules, dist, local artifacts
 └── README.md
 ```
 
